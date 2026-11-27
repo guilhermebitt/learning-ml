@@ -76,6 +76,19 @@ function SimplePerceptron() {
     afterTrain();
   }
 
+  const updatePointsData = (fx: (x: number) => number) => {
+    // Updating data1 and data2 to reflect the new decision boundary
+    const totalData = chartData.data1.concat(chartData.data2);
+    const newData1 = totalData.filter(point => point.y > fx(point.x));
+    const newData2 = totalData.filter(point => point.y <= fx(point.x));
+
+    setChartData((prevData) => ({
+      ...prevData,
+      data1: newData1,
+      data2: newData2,
+    }));
+  }
+
   const afterTrain = () => {
     // Update error count after training
     setErrorCount(perceptron.current.getErrorCount(
@@ -94,16 +107,7 @@ function SimplePerceptron() {
     const decisionBoundaryFx = (x: number) => perceptron.current.getDecisionBoundary(x);
     setChartData((prevData) => ({ ...prevData, line2Fx: decisionBoundaryFx, }));
 
-    // Updating data1 and data2 to reflect the new decision boundary
-    const totalData = chartData.data1.concat(chartData.data2);
-    const newData1 = totalData.filter(point => point.y > decisionBoundaryFx(point.x));
-    const newData2 = totalData.filter(point => point.y <= decisionBoundaryFx(point.x));
-
-    setChartData((prevData) => ({
-      ...prevData,
-      data1: newData1,
-      data2: newData2,
-    }));
+    updatePointsData(decisionBoundaryFx);
   };
 
   const resetPerceptron = () => {
@@ -144,14 +148,21 @@ function SimplePerceptron() {
       y: Math.random() * (range.yMax - range.yMin) + range.yMin,
     }));
 
-    const data1 = newData.filter(point => point.y > f(point.x));
-    const data2 = newData.filter(point => point.y <= f(point.x));
+    const func = (trainedEpochs > 0) ? (x: number) => perceptron.current.getDecisionBoundary(x) : f;
+
+    const data1 = newData.filter(point => point.y > func(point.x));
+    const data2 = newData.filter(point => point.y <= func(point.x));
 
     return { data1, data2 };
   };
 
   const updateChart = () => {
     const newData = generateRandomData();
+
+    trainedEpochs > 0 && setErrorCount(perceptron.current.getErrorCount(
+      chartData.data1.concat(chartData.data2).map(point => [point.x, point.y]),
+      getTargetList()
+    ));
 
     setChartData({
       data1: newData.data1,
