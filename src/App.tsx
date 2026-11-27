@@ -1,0 +1,151 @@
+// Imports
+import { useEffect, useRef, useState } from "react";
+
+// Components
+import Chart, { type ChartData } from "@/components/Chart";
+import Perceptron from "./classes/Perceptron";
+
+// Styles
+const inputStyle = "bg-gray-800 text-white p-2 rounded mb-4";
+const buttonStyle = "bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded cursor-pointer";
+const submitBtnStyle = "bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded cursor-pointer";
+
+const FUNCTION_LABEL = "f(x) = 2x + 1";
+function f(x: number): number {
+  return 2 * x + 1;
+}
+
+const initialChartData: ChartData = {
+  data1: [],
+  data2: [],
+  line1Fx: f,
+  range: { xMin: 0, xMax: 1, yMin: 0, yMax: f(1) },
+};
+
+
+
+function App() {
+  const [chartData, setChartData] = useState<ChartData>(initialChartData);
+
+  const [dotsNumber, setDotsNumber] = useState(100);
+  const [learningRate, setLearningRate] = useState(0.01);
+  const [trainEpochs, setTrainEpochs] = useState(100);
+
+  // Temporary state for chart range
+  const [range, setRange] = useState(initialChartData.range);
+
+  // Perceptron data
+  const [weights, setWeights] = useState<number[]>([]);
+
+  // Initialize perceptron
+  const perceptron = useRef<Perceptron>(
+    new Perceptron(2, learningRate)
+  );
+
+  useEffect(() => {
+    // Set initial weights after perceptron is created
+    setWeights(perceptron.current.getWeights());
+  }, []);
+
+  const trainPerceptron = () => {
+    for (let epoch = 0; epoch < trainEpochs; epoch++) {
+      for (const point of chartData.data1.concat(chartData.data2)) {
+        const target = point.y > f(point.x) ? 1 : 0;
+        perceptron.current.train([point.x, point.y], target);
+      }
+    }
+
+    // Update weights after training
+    setWeights(perceptron.current.getWeights());
+
+    // Update decision boundary line
+    const decisionBoundaryFx = (x: number) => perceptron.current.getDecisionBoundary(x);
+    setChartData((prevData) => ({ ...prevData, line2Fx: decisionBoundaryFx, }));
+  };
+
+  const resetPerceptron = () => {
+    perceptron.current = new Perceptron(2, learningRate);
+    setWeights(perceptron.current.getWeights());
+    setChartData((prevData) => ({ ...prevData, line2Fx: undefined }));
+  };
+
+
+  // Update perceptron learning rate when it changes
+  useEffect(() => {
+    perceptron.current.setLearningRate(learningRate);
+  }, [learningRate]);
+
+
+  const updateRangeFrom = (xMin: number) => {
+    setRange((prevRange) => ({
+      ...prevRange,
+      xMin: xMin,
+      yMin: xMin, // Update yMin based on the new xMin
+    }));
+  }
+  const updateRangeTo = (xMax: number) => {
+    setRange((prevRange) => ({
+      ...prevRange,
+      xMax: xMax,
+      yMax: f(xMax), // Update yMax based on the new xMax
+    }));
+  }
+
+  const generateRandomData = () => {
+    const newData = Array.from({ length: dotsNumber }, () => ({
+      x: Math.random() * (range.xMax - range.xMin) + range.xMin,
+      y: Math.random() * (range.yMax - range.yMin) + range.yMin,
+    }));
+
+    console.log(range)
+
+    const data1 = newData.filter(point => point.y > f(point.x));
+    const data2 = newData.filter(point => point.y <= f(point.x));
+
+    return { data1, data2 };
+  };
+
+  const updateChart = () => {
+    const newData = generateRandomData();
+    setChartData({
+      data1: newData.data1,
+      data2: newData.data2,
+      line1Fx: f,
+      line2Fx: perceptron.current.getDecisionBoundary.bind(perceptron.current),
+      range: range,
+    });
+  }
+
+
+  return (
+    <div className="flex flex-col items-center justify-center min-h-screen text-white">
+      <h1 className="text-4xl font-bold mb-8">Perceptron Visualization</h1>
+      <div className="flex items-center justify-center w-full h-full gap-8">
+        <div className="flex flex-col gap-4">
+          <h2 className="text-2xl font-semibold">Perceptron Manipulation</h2>
+          <p>Dots number: <input type="number" className={inputStyle} value={dotsNumber} onChange={(e) => setDotsNumber(parseInt(e.target.value))} /></p>
+          <p>Chart X Axis range: <input style={{ width: '100px', marginRight: '5px' }} type="number" className={inputStyle} value={range.xMin} onChange={(e) => updateRangeFrom(parseFloat(e.target.value))} /> To
+            <input style={{ width: '100px', marginLeft: '5px' }} type="number" className={inputStyle} value={range.xMax} onChange={(e) => updateRangeTo(parseFloat(e.target.value))} /></p>
+          <input type="button" className={buttonStyle} onClick={() => updateChart()} value="Update Chart" />
+
+          {/* Spacer */}
+          <div className="h-5"></div>
+
+          <p>Learning rate: <input type="number" className={inputStyle} value={learningRate} onChange={(e) => setLearningRate(parseFloat(e.target.value))} /></p>
+          <p>Train epochs: <input type="number" className={inputStyle} value={trainEpochs} onChange={(e) => setTrainEpochs(parseInt(e.target.value))} /></p>
+          <input type="button" className={submitBtnStyle} onClick={() => trainPerceptron()} value="Train Perceptron" />
+          <input type="button" className={buttonStyle} onClick={() => resetPerceptron()} value="Reset Perceptron" />
+
+          <h2 className="text-2xl font-semibold">Data</h2>
+          <p>Function: {FUNCTION_LABEL}</p>
+          <p>Weights: {weights.map((w) => w.toFixed(6)).join(', ')}</p>
+        </div>
+
+        <Chart chartData={chartData} />
+
+      </div>
+    </div>
+  );
+}
+
+export default App;
