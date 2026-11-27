@@ -67,6 +67,21 @@ class Perceptron {
         this.weights[this.no] += this.learnc * error * this.bias;
     }
 
+    trainForEpochs(inputs: number[][], targets: number[], epochs: number): void {
+        if (inputs.length !== targets.length) {
+            throw new Error("Inputs and targets must have the same length");
+        }
+        if (epochs <= 0 || !Number.isInteger(epochs)) {
+            throw new Error("Epochs must be a positive integer");
+        }
+
+        for (let epoch = 0; epoch < epochs; epoch++) {
+            for (let i = 0; i < inputs.length; i++) {
+                this.train(inputs[i], targets[i]);
+            }
+        }
+    }
+
     getDecisionBoundary(x: number): number {
         const [w1, w2, bias] = this.weights;
 
@@ -75,6 +90,19 @@ class Perceptron {
         }
 
         return -(w1 * x + bias) / w2;
+    }
+
+    getErrorCount(inputs: number[][], targets: number[]): number {
+        let errorCount = 0;
+
+        for (let i = 0; i < inputs.length; i++) {
+            const error = this.calcError(inputs[i], targets[i]);
+            if (error !== 0) {
+                errorCount++;
+            }
+        }
+
+        return errorCount;
     }
 
     getWeights(): number[] {

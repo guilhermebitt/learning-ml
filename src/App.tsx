@@ -36,6 +36,7 @@ function App() {
 
   // Perceptron data
   const [weights, setWeights] = useState<number[]>([]);
+  const [errorCount, setErrorCount] = useState<number>(0);
 
   // Initialize perceptron
   const perceptron = useRef<Perceptron>(
@@ -47,13 +48,27 @@ function App() {
     setWeights(perceptron.current.getWeights());
   }, []);
 
-  const trainPerceptron = () => {
-    for (let epoch = 0; epoch < trainEpochs; epoch++) {
-      for (const point of chartData.data1.concat(chartData.data2)) {
-        const target = point.y > f(point.x) ? 1 : 0;
-        perceptron.current.train([point.x, point.y], target);
-      }
+  const getTargetList = () => {
+    const targetList: number[] = [];
+    for (const point of chartData.data1.concat(chartData.data2)) {
+      const target = point.y > f(point.x) ? 1 : 0;
+      targetList.push(target);
     }
+    return targetList;
+  }
+
+  const trainPerceptron = (epochs: number) => {
+    perceptron.current.trainForEpochs(
+      chartData.data1.concat(chartData.data2).map(point => [point.x, point.y]),
+      getTargetList(),
+      epochs
+    );
+
+    // Update error count after training
+    setErrorCount(perceptron.current.getErrorCount(
+      chartData.data1.concat(chartData.data2).map(point => [point.x, point.y]),
+      getTargetList()
+    ));
 
     // Update weights after training
     setWeights(perceptron.current.getWeights());
@@ -83,6 +98,7 @@ function App() {
       yMin: xMin, // Update yMin based on the new xMin
     }));
   }
+
   const updateRangeTo = (xMax: number) => {
     setRange((prevRange) => ({
       ...prevRange,
@@ -97,8 +113,6 @@ function App() {
       y: Math.random() * (range.yMax - range.yMin) + range.yMin,
     }));
 
-    console.log(range)
-
     const data1 = newData.filter(point => point.y > f(point.x));
     const data2 = newData.filter(point => point.y <= f(point.x));
 
@@ -107,6 +121,12 @@ function App() {
 
   const updateChart = () => {
     const newData = generateRandomData();
+
+    setErrorCount(perceptron.current.getErrorCount(
+      chartData.data1.concat(chartData.data2).map(point => [point.x, point.y]),
+      getTargetList()
+    ));
+
     setChartData({
       data1: newData.data1,
       data2: newData.data2,
@@ -133,12 +153,13 @@ function App() {
 
           <p>Learning rate: <input type="number" className={inputStyle} value={learningRate} onChange={(e) => setLearningRate(parseFloat(e.target.value))} /></p>
           <p>Train epochs: <input type="number" className={inputStyle} value={trainEpochs} onChange={(e) => setTrainEpochs(parseInt(e.target.value))} /></p>
-          <input type="button" className={submitBtnStyle} onClick={() => trainPerceptron()} value="Train Perceptron" />
+          <input type="button" className={submitBtnStyle} onClick={() => trainPerceptron(trainEpochs)} value="Train Perceptron" />
           <input type="button" className={buttonStyle} onClick={() => resetPerceptron()} value="Reset Perceptron" />
 
           <h2 className="text-2xl font-semibold">Data</h2>
           <p>Function: {FUNCTION_LABEL}</p>
           <p>Weights: {weights.map((w) => w.toFixed(6)).join(', ')}</p>
+          <p>Error Count: {errorCount}</p>
         </div>
 
         <Chart chartData={chartData} />
