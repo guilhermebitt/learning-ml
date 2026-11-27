@@ -50,9 +50,9 @@ function SimplePerceptron() {
     setWeights(perceptron.current.getWeights());
   }, []);
 
-  const getTargetList = () => {
+  const getTargetList = (dataSet = chartData.data1.concat(chartData.data2)) => {
     const targetList: number[] = [];
-    for (const point of chartData.data1.concat(chartData.data2)) {
+    for (const point of dataSet) {
       const target = point.y > f(point.x) ? 1 : 0;
       targetList.push(target);
     }
@@ -160,8 +160,8 @@ function SimplePerceptron() {
     const newData = generateRandomData();
 
     trainedEpochs > 0 && setErrorCount(perceptron.current.getErrorCount(
-      chartData.data1.concat(chartData.data2).map(point => [point.x, point.y]),
-      getTargetList()
+      newData.data1.concat(newData.data2).map(point => [point.x, point.y]),
+      getTargetList(newData.data1.concat(newData.data2))
     ));
 
     setChartData({
