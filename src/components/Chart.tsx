@@ -49,8 +49,8 @@ function Chart({ chartData }: ChartProps) {
             <XAxis dataKey="x" type="number" domain={[chartData.range.xMin, chartData.range.xMax]} allowDataOverflow />
             <YAxis dataKey="y" type="number" domain={[chartData.range.yMin, chartData.range.yMax]} width={30} allowDataOverflow />
 
-            <Scatter name="Data Points" data={chartData.data1} fill="#8884d8" />
-            <Scatter name="Data Points" data={chartData.data2} fill="#d884a4" />
+            <Scatter name="Data Points" data={chartData.data1} fill="#8884d8" isAnimationActive={false} />
+            <Scatter name="Data Points" data={chartData.data2} fill="#d884a4" isAnimationActive={false} />
 
             <Line name="Target Function" type="linear" data={targetLineData} dataKey="y" stroke="#636363" dot={false} isAnimationActive={false} strokeDasharray="5 5" />
             {decisionLineData && <Line name="Decision Boundary" type="linear" data={decisionLineData} dataKey="y" stroke="#ff7300" dot={false} isAnimationActive={false} />}
